@@ -178,7 +178,15 @@ def build_adapt_model(net, local_helper, args):
     if a == "random_vr":
         return PadVR(net, pad_size=args.pad_size, input_size=224, output_size=224)
     if a == "no_adapt":
-        return net
+        class SourceWrapper(torch.nn.Module):
+            def __init__(self, m):
+                super().__init__()
+                self.m = m
+                self.imagenet_mask = None
+            def forward(self, x):
+                out = self.m(x)
+                return out[:, self.imagenet_mask] if self.imagenet_mask is not None else out
+        return SourceWrapper(net)
     raise NotImplementedError(f"Unknown algorithm: {a}")
 
 
